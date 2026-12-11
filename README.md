@@ -3,7 +3,7 @@
 Daily bull/bear sentiment votes on listed stock tickers, with points and streaks — a Base Sepolia testnet social game.
 
 **Live app:** https://jayhahn1.github.io/stonkpulse/
-**Contract (Base Sepolia):** _address is filled in after deployment_
+**Contract (Base Sepolia):** [`0x600004ed6aF6E2608974EdB62410506CE5DcA4B2`](https://sepolia.basescan.org/address/0x600004ed6aF6E2608974EdB62410506CE5DcA4B2) (deploy tx `559245d35a36699b81dd1dd95870e3cf396561bd2c57461284411f6b9e80ecf5`)
 **Explorer:** https://sepolia.basescan.org
 
 ## How it works
