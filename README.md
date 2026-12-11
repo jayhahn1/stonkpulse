@@ -4,7 +4,9 @@ Daily bull/bear sentiment votes on listed stock tickers, with points and streaks
 
 **Live app:** https://jayhahn1.github.io/stonkpulse/
 **Contract (Base Sepolia):** [`0x600004ed6aF6E2608974EdB62410506CE5DcA4B2`](https://sepolia.basescan.org/address/0x600004ed6aF6E2608974EdB62410506CE5DcA4B2) (deploy tx `559245d35a36699b81dd1dd95870e3cf396561bd2c57461284411f6b9e80ecf5`)
-**Explorer:** https://sepolia.basescan.org
+**Explorer:** https://sepolia.basescan.org/address/0x600004ed6aF6E2608974EdB62410506CE5DcA4B2
+**Source verified (Sourcify, exact match):** https://repo.sourcify.dev/84532/0x600004ed6aF6E2608974EdB62410506CE5DcA4B2
+**First onchain vote:** `0x5a3b90e12c964e3101b70cadc50d13703c2e958c7af759dfa7d033b31db6b6ac`
 
 ## How it works
 
