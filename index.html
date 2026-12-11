@@ -1052,6 +1052,7 @@ async function boot() {
   }
   renderVotePanel();
   if (!DEPLOYED) setStatus('Contract not deployed yet — check back soon.', 'info');
+  else if (!state.account) setStatus('Live on Base Sepolia — reading straight from the contract. Connect a wallet to vote.', 'ok');
 }
 
 boot().catch((e) => setStatus(esc(errMsg(e)), 'err'));
