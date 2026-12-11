@@ -1,0 +1,1061 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>StonkPulse — Daily Stock Sentiment on Base Sepolia</title>
+<meta name="description" content="StonkPulse: a testnet social sentiment game on Base Sepolia. Vote bull or bear on tickers once per day, earn points, build streaks.">
+<meta name="theme-color" content="#0b0e14">
+<style>
+:root{
+  --bg:#0b0e14;--panel:#121722;--panel2:#171d2b;--border:#232b3d;--border2:#2e3850;
+  --text:#e6e9ef;--muted:#8b93a7;--dim:#5d667c;
+  --bull:#22c55e;--bull-dim:rgba(34,197,94,.14);--bear:#ef4444;--bear-dim:rgba(239,68,68,.14);
+  --accent:#3b82f6;--accent-dim:rgba(59,130,246,.15);--warn:#f59e0b;
+  --radius:14px;--mono:ui-monospace,SFMono-Regular,Menlo,Consolas,"Liberation Mono",monospace;
+}
+*{box-sizing:border-box}
+html,body{margin:0;padding:0}
+body{background:var(--bg);color:var(--text);font:15px/1.45 system-ui,-apple-system,"Segoe UI",Roboto,Helvetica,Arial,sans-serif;min-height:100vh;-webkit-font-smoothing:antialiased}
+a{color:var(--accent);text-decoration:none}
+a:hover{text-decoration:underline}
+button{font:inherit;cursor:pointer;border:0;border-radius:10px;padding:10px 14px;font-weight:600;color:var(--text);background:var(--panel2);border:1px solid var(--border2);transition:background .15s,border-color .15s,opacity .15s,transform .05s}
+button:hover:not(:disabled){border-color:var(--accent)}
+button:active:not(:disabled){transform:translateY(1px)}
+button:disabled{opacity:.45;cursor:not-allowed}
+button.primary{background:var(--accent);border-color:var(--accent);color:#fff}
+button.primary:hover:not(:disabled){background:#2f6fe0}
+input,textarea{font:inherit;color:var(--text);background:var(--bg);border:1px solid var(--border2);border-radius:10px;padding:10px 12px;width:100%;outline:none}
+input:focus,textarea:focus{border-color:var(--accent)}
+textarea{resize:vertical;min-height:64px}
+
+header{position:sticky;top:0;z-index:10;background:rgba(11,14,20,.92);backdrop-filter:blur(8px);border-bottom:1px solid var(--border)}
+.hwrap{max-width:1180px;margin:0 auto;padding:12px 16px;display:flex;align-items:center;gap:12px;flex-wrap:wrap}
+.brand{display:flex;align-items:center;gap:10px;margin-right:auto}
+.logo{width:34px;height:34px;border-radius:10px;background:linear-gradient(135deg,var(--bull),var(--accent) 55%,var(--bear));display:grid;place-items:center;font-weight:800;color:#fff;font-size:17px}
+.brand h1{font-size:18px;margin:0;letter-spacing:.2px}
+.brand small{display:block;color:var(--muted);font-size:12px;font-weight:400}
+.pill{display:inline-flex;align-items:center;gap:6px;font-size:12px;padding:5px 10px;border-radius:999px;border:1px solid var(--border2);color:var(--muted);background:var(--panel)}
+.dot{width:8px;height:8px;border-radius:50%;background:var(--dim)}
+.dot.ok{background:var(--bull)}.dot.bad{background:var(--bear)}.dot.warn{background:var(--warn)}
+.wallet{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+.acct{font-family:var(--mono);font-size:13px}
+.bal{font-family:var(--mono);font-size:13px;color:var(--muted)}
+
+.status{max-width:1180px;margin:12px auto 0;padding:0 16px}
+.status div{border:1px solid var(--border);background:var(--panel);border-radius:10px;padding:9px 12px;font-size:13px;color:var(--muted);word-break:break-word}
+.status div.ok{border-color:rgba(34,197,94,.4);color:#b7f0cb}
+.status div.err{border-color:rgba(239,68,68,.45);color:#fecaca}
+.status div.info{border-color:rgba(59,130,246,.4);color:#c7dbff}
+.status div.warn{border-color:rgba(245,158,11,.45);color:#fde2a8}
+
+main{max-width:1180px;margin:0 auto;padding:16px;display:grid;grid-template-columns:minmax(0,1.6fr) minmax(0,1fr);gap:16px;align-items:start}
+.col{display:flex;flex-direction:column;gap:16px;min-width:0}
+.aside{position:sticky;top:76px}
+section.card{background:var(--panel);border:1px solid var(--border);border-radius:var(--radius);padding:16px;min-width:0}
+.sec-h{display:flex;align-items:center;justify-content:space-between;gap:8px;margin-bottom:12px}
+.sec-h h2{font-size:15px;margin:0;text-transform:uppercase;letter-spacing:.8px;color:var(--muted)}
+.sec-h .meta{font-size:12px;color:var(--dim)}
+
+.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:10px}
+.tk{background:var(--panel2);border:1px solid var(--border);border-radius:12px;padding:12px;cursor:pointer;text-align:left;transition:border-color .15s,background .15s;outline:none;color:var(--text);font-weight:400}
+.tk:hover,.tk:focus-visible{border-color:var(--border2);background:#1b2233}
+.tk.sel{border-color:var(--accent);box-shadow:0 0 0 1px var(--accent) inset;background:#18203a}
+.tk .sym{font-weight:800;font-size:17px;letter-spacing:.3px}
+.tk .row{display:flex;justify-content:space-between;font-size:12px;color:var(--muted);margin-top:6px;font-family:var(--mono)}
+.bull-t{color:var(--bull)}.bear-t{color:var(--bear)}
+.bar{height:7px;border-radius:999px;background:var(--bear);overflow:hidden;margin-top:8px}
+.bar.empty{background:var(--border2)}
+.bar span{display:block;height:100%;background:var(--bull);transition:width .4s}
+.tk .pct{font-size:12px;margin-top:6px;color:var(--muted)}
+.empty-msg{color:var(--dim);font-size:14px;padding:18px 4px;text-align:center}
+
+.vt{display:flex;align-items:baseline;gap:10px;flex-wrap:wrap}
+.vt .big{font-size:28px;font-weight:800;letter-spacing:.3px}
+.vt .sub{font-size:13px;color:var(--muted);font-family:var(--mono)}
+.vbtns{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-top:12px}
+.vbtns button{padding:14px;font-size:16px}
+#bullBtn{background:var(--bull-dim);border-color:rgba(34,197,94,.5);color:#bdf5d0}
+#bullBtn:hover:not(:disabled){background:rgba(34,197,94,.25);border-color:var(--bull)}
+#bearBtn{background:var(--bear-dim);border-color:rgba(239,68,68,.5);color:#fecaca}
+#bearBtn:hover:not(:disabled){background:rgba(239,68,68,.25);border-color:var(--bear)}
+.notewrap{margin-top:12px}
+.notemeta{display:flex;justify-content:space-between;font-size:12px;color:var(--dim);margin-top:4px}
+.notemeta .warn{color:var(--warn)}
+.notemeta .bad{color:var(--bear)}
+.reason{margin-top:10px;font-size:13px;color:var(--muted);min-height:18px}
+.reason.block{color:var(--warn)}
+.txbox{margin-top:10px;font-size:13px;display:none;border:1px dashed var(--border2);border-radius:10px;padding:10px;word-break:break-all}
+.txbox.show{display:block}
+.share{margin-top:10px;display:none;width:100%;background:#000;border-color:#333}
+.share.show{display:block}
+.share:hover:not(:disabled){border-color:#888}
+
+.stats{display:grid;grid-template-columns:repeat(3,1fr);gap:10px}
+.stat{background:var(--panel2);border:1px solid var(--border);border-radius:12px;padding:12px;text-align:center}
+.stat .v{font-size:22px;font-weight:800;font-family:var(--mono)}
+.stat .l{font-size:11px;color:var(--muted);text-transform:uppercase;letter-spacing:.6px;margin-top:2px}
+.hint{font-size:12px;color:var(--dim);margin-top:8px}
+
+.addrow{display:flex;gap:8px}
+.addrow input{text-transform:uppercase;font-family:var(--mono);letter-spacing:1px}
+.adderr{font-size:12px;margin-top:6px;min-height:16px;color:var(--muted)}
+.adderr.bad{color:var(--bear)}.adderr.ok{color:var(--bull)}
+
+.feed{list-style:none;margin:0;padding:0;display:flex;flex-direction:column;gap:8px}
+.take{display:flex;gap:10px;background:var(--panel2);border:1px solid var(--border);border-radius:12px;padding:10px 12px;align-items:flex-start}
+.take.mine{border-color:rgba(59,130,246,.45)}
+.take.fresh{animation:flash 1.2s ease-out}
+@keyframes flash{from{background:#1f2a45}to{background:var(--panel2)}}
+.take .em{font-size:22px;line-height:1.1}
+.take .body{min-width:0;flex:1}
+.take .top{display:flex;gap:8px;align-items:baseline;flex-wrap:wrap}
+.take .sym{font-weight:800;cursor:pointer}
+.take .side{font-size:11px;font-weight:700;padding:1px 7px;border-radius:999px;text-transform:uppercase;letter-spacing:.5px}
+.side.b{background:var(--bull-dim);color:var(--bull)}.side.s{background:var(--bear-dim);color:var(--bear)}
+.take .note{margin-top:3px;word-wrap:break-word;overflow-wrap:anywhere;white-space:pre-wrap}
+.take .note.none{color:var(--dim);font-style:italic}
+.take .m{font-size:12px;color:var(--dim);margin-top:4px;font-family:var(--mono)}
+.take .m a{color:var(--muted)}
+.you{font-size:10px;color:var(--accent);border:1px solid rgba(59,130,246,.5);border-radius:6px;padding:0 5px;margin-left:4px;font-family:system-ui,sans-serif}
+
+footer{max-width:1180px;margin:8px auto 40px;padding:16px;color:var(--dim);font-size:12px;text-align:center;border-top:1px solid var(--border)}
+footer p{margin:6px 0}
+footer .contract{font-family:var(--mono);word-break:break-all}
+
+.spin{display:inline-block;width:12px;height:12px;border:2px solid var(--border2);border-top-color:var(--accent);border-radius:50%;animation:sp .8s linear infinite;vertical-align:-2px}
+@keyframes sp{to{transform:rotate(360deg)}}
+
+@media (max-width:860px){
+  main{display:flex;flex-direction:column}
+  .col{display:contents}
+  .aside{position:static}
+  #boardSec{order:1}#voteSec{order:2}#statsSec{order:3}#feedSec{order:4}#addSec{order:5}
+  .brand h1{font-size:16px}
+}
+@media (max-width:420px){
+  .grid{grid-template-columns:repeat(2,minmax(0,1fr))}
+  .stats{grid-template-columns:repeat(3,minmax(0,1fr))}
+  .stat .v{font-size:18px}
+  .hwrap{padding:10px 12px}
+  main{padding:12px}
+}
+</style>
+<script src="https://cdn.jsdelivr.net/npm/ethers@6.13.4/dist/ethers.umd.min.js"></script>
+</head>
+<body>
+
+<header>
+  <div class="hwrap">
+    <div class="brand">
+      <div class="logo">S</div>
+      <div>
+        <h1>StonkPulse</h1>
+        <small>Daily bull/bear sentiment · Base Sepolia</small>
+      </div>
+    </div>
+    <span class="pill" id="netPill"><span class="dot" id="netDot"></span><span id="netText">Base Sepolia</span></span>
+    <div class="wallet">
+      <span class="acct" id="acct" hidden></span>
+      <span class="bal" id="bal" hidden></span>
+      <button class="primary" id="connectBtn">Connect wallet</button>
+    </div>
+  </div>
+</header>
+
+<div class="status"><div id="status" class="info">Loading…</div></div>
+
+<main>
+  <div class="col">
+    <section class="card" id="boardSec">
+      <div class="sec-h">
+        <h2>Ticker board</h2>
+        <span class="meta" id="boardMeta"></span>
+      </div>
+      <div class="grid" id="board"><div class="empty-msg"><span class="spin"></span> Loading tickers…</div></div>
+    </section>
+
+    <section class="card" id="feedSec">
+      <div class="sec-h">
+        <h2>Live takes</h2>
+        <span class="meta" id="feedMeta"></span>
+      </div>
+      <ul class="feed" id="feed"><li class="empty-msg"><span class="spin"></span> Loading feed…</li></ul>
+    </section>
+  </div>
+
+  <div class="col aside">
+    <section class="card" id="voteSec">
+      <div class="sec-h"><h2>Cast your take</h2><span class="meta">1 vote / ticker / day</span></div>
+      <div class="vt">
+        <span class="big" id="voteTicker">—</span>
+        <span class="sub" id="voteTally"></span>
+      </div>
+      <div class="bar empty" id="voteBar"><span style="width:50%"></span></div>
+      <div class="vbtns">
+        <button id="bullBtn" disabled>🐂 Bull</button>
+        <button id="bearBtn" disabled>🐻 Bear</button>
+      </div>
+      <div class="notewrap">
+        <textarea id="note" maxlength="140" placeholder="Optional hot take (max 140 chars)…" rows="2"></textarea>
+        <div class="notemeta"><span id="noteWarn"></span><span id="noteCount">0/140</span></div>
+      </div>
+      <div class="reason" id="voteReason"></div>
+      <div class="txbox" id="txBox"></div>
+      <button class="share" id="shareBtn">Share on 𝕏</button>
+    </section>
+
+    <section class="card" id="statsSec">
+      <div class="sec-h"><h2>My stats</h2><span class="meta" id="statsMeta">not connected</span></div>
+      <div class="stats">
+        <div class="stat"><div class="v" id="statPoints">—</div><div class="l">Points</div></div>
+        <div class="stat"><div class="v" id="statStreak">—</div><div class="l">Streak</div></div>
+        <div class="stat"><div class="v" id="statTotal">—</div><div class="l">All takes</div></div>
+      </div>
+      <div class="hint" id="statsHint">Connect a wallet to track your points and daily streak.</div>
+    </section>
+
+    <section class="card" id="addSec">
+      <div class="sec-h"><h2>Add ticker</h2><span class="meta">A–Z, 1–6 chars</span></div>
+      <div class="addrow">
+        <input id="addInput" maxlength="6" placeholder="e.g. NVDA" autocomplete="off" autocapitalize="characters" spellcheck="false">
+        <button id="addBtn">Add</button>
+      </div>
+      <div class="adderr" id="addMsg"></div>
+    </section>
+  </div>
+</main>
+
+<footer>
+  <p><strong>Testnet social sentiment game on Base Sepolia. No assets, no trading, no financial advice. Not affiliated with any issuer.</strong></p>
+  <p>Contract: <a class="contract" id="contractLink" target="_blank" rel="noopener"></a></p>
+</footer>
+
+<script>
+const CONTRACT_ADDRESS = '0x0000000000000000000000000000000000000000'; // replaced after deploy
+
+const ABI = [
+  'function vote(string ticker, bool bull, string note)',
+  'function addTicker(string ticker)',
+  'function getTickers() view returns (string[])',
+  'function getTally(string ticker) view returns (uint256 bull, uint256 bear)',
+  'function getRecentTakes(uint256 n) view returns (tuple(address voter, uint64 ts, bool bull, string ticker, string note)[])',
+  'function takesCount() view returns (uint256)',
+  'function canVote(string ticker, address user) view returns (bool)',
+  'function points(address user) view returns (uint256)',
+  'function streak(address user) view returns (uint256)',
+  'event Voted(address indexed voter, string ticker, bool bull, string note)',
+  'event TickerAdded(string ticker, address indexed addedBy)'
+];
+
+const CHAIN_ID = 84532;
+const CHAIN_ID_HEX = '0x14a34';
+const RPC_URL = 'https://sepolia.base.org';
+const EXPLORER = 'https://sepolia.basescan.org';
+const FEED_SIZE = 20;
+const REFRESH_MS = 15000;
+const NOTE_MAX = 140;
+const TICKER_RE = /^[A-Z]{1,6}$/;
+
+const $ = (id) => document.getElementById(id);
+
+const state = {
+  account: null,
+  walletChainId: null,
+  selected: null,
+  tickers: [],
+  tallies: {},
+  takes: [],
+  seenTakeKeys: new Set(),
+  takesTotal: null,
+  canVote: null,
+  canVoteFor: null,
+  busy: false,
+  refreshing: false,
+  lastVote: null,
+  firstFeedLoad: true
+};
+
+if (typeof ethers === 'undefined') {
+  document.getElementById('status').className = 'err';
+  document.getElementById('status').textContent = 'Failed to load ethers.js from CDN. Check your connection or content blockers and reload.';
+  throw new Error('ethers not loaded');
+}
+
+const DEPLOYED = ethers.isAddress(CONTRACT_ADDRESS) && CONTRACT_ADDRESS.toLowerCase() !== ethers.ZeroAddress;
+const readProvider = new ethers.JsonRpcProvider(RPC_URL, CHAIN_ID, { staticNetwork: true });
+const readContract = DEPLOYED ? new ethers.Contract(CONTRACT_ADDRESS, ABI, readProvider) : null;
+const iface = new ethers.Interface(ABI);
+
+/* ---------- helpers ---------- */
+function setStatus(msg, type = 'info') {
+  const el = $('status');
+  el.className = type;
+  el.innerHTML = msg;
+}
+function esc(s) {
+  return String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+}
+function short(a) { return a ? a.slice(0, 6) + '…' + a.slice(-4) : ''; }
+function byteLen(s) { return new TextEncoder().encode(s).length; }
+function txLink(hash) { return `${EXPLORER}/tx/${hash}`; }
+function addrLink(a) { return `${EXPLORER}/address/${a}`; }
+function relTime(tsSec) {
+  const d = Math.max(0, Math.floor(Date.now() / 1000) - Number(tsSec));
+  if (d < 10) return 'just now';
+  if (d < 60) return d + 's ago';
+  if (d < 3600) return Math.floor(d / 60) + 'm ago';
+  if (d < 86400) return Math.floor(d / 3600) + 'h ago';
+  if (d < 86400 * 30) return Math.floor(d / 86400) + 'd ago';
+  return new Date(Number(tsSec) * 1000).toLocaleDateString();
+}
+function fmtEth(wei) {
+  const n = Number(ethers.formatEther(wei));
+  if (n === 0) return '0';
+  if (n < 0.0001) return '<0.0001';
+  return n.toFixed(4);
+}
+function appUrl() {
+  if (location.protocol === 'http:' || location.protocol === 'https:') return location.origin + location.pathname;
+  return '';
+}
+function errMsg(e) {
+  if (!e) return 'Unknown error';
+  const code = e.code ?? e?.info?.error?.code ?? e?.error?.code;
+  if (code === 'ACTION_REJECTED' || code === 4001) return 'Request rejected in wallet.';
+  if (code === 'INSUFFICIENT_FUNDS') return 'Insufficient Base Sepolia ETH to pay gas.';
+  if (code === -32002) return 'A wallet request is already pending — open your wallet.';
+  if (e.reason) return e.reason;
+  if (e.revert && e.revert.name) {
+    const args = e.revert.args ? Array.from(e.revert.args).map(String) : [];
+    return e.revert.name + (args.length ? '(' + args.join(', ') + ')' : '');
+  }
+  const inner = e?.info?.error?.message || e?.error?.message || e?.data?.message;
+  if (inner) {
+    const cleaned = String(inner).replace(/^execution reverted:?\s*/i, '').trim();
+    if (/insufficient funds/i.test(cleaned)) return 'Insufficient Base Sepolia ETH to pay gas.';
+    return cleaned || 'Transaction reverted.';
+  }
+  if (e.shortMessage) {
+    if (/insufficient funds/i.test(e.shortMessage)) return 'Insufficient Base Sepolia ETH to pay gas.';
+    return e.shortMessage;
+  }
+  return e.message ? String(e.message).slice(0, 220) : String(e);
+}
+
+/* ---------- wallet ---------- */
+async function ensureChain() {
+  const eth = window.ethereum;
+  const cur = await eth.request({ method: 'eth_chainId' });
+  state.walletChainId = parseInt(cur, 16);
+  if (state.walletChainId === CHAIN_ID) return;
+  try {
+    await eth.request({ method: 'wallet_switchEthereumChain', params: [{ chainId: CHAIN_ID_HEX }] });
+  } catch (e) {
+    const c = e?.code ?? e?.data?.originalError?.code;
+    if (c === 4902 || /unrecognized chain|not been added|unknown chain/i.test(e?.message || '')) {
+      await eth.request({
+        method: 'wallet_addEthereumChain',
+        params: [{
+          chainId: CHAIN_ID_HEX,
+          chainName: 'Base Sepolia',
+          nativeCurrency: { name: 'Ether', symbol: 'ETH', decimals: 18 },
+          rpcUrls: [RPC_URL],
+          blockExplorerUrls: [EXPLORER]
+        }]
+      });
+    } else {
+      throw e;
+    }
+  }
+  const after = await eth.request({ method: 'eth_chainId' });
+  state.walletChainId = parseInt(after, 16);
+  renderNet();
+  if (state.walletChainId !== CHAIN_ID) throw new Error('Please switch your wallet to Base Sepolia (chain 84532).');
+}
+
+async function getWriteContract() {
+  if (!window.ethereum) throw new Error('No wallet detected.');
+  if (!DEPLOYED) throw new Error('Contract not deployed yet.');
+  await ensureChain();
+  const bp = new ethers.BrowserProvider(window.ethereum);
+  const signer = await bp.getSigner();
+  const addr = await signer.getAddress();
+  if (!state.account || addr.toLowerCase() !== state.account.toLowerCase()) {
+    state.account = ethers.getAddress(addr);
+    renderWallet();
+  }
+  return new ethers.Contract(CONTRACT_ADDRESS, ABI, signer);
+}
+
+async function connect() {
+  if (!window.ethereum) {
+    setStatus('No browser wallet found. Install Coinbase Wallet, MetaMask or Rabby, then reload. Reading still works without a wallet.', 'warn');
+    return;
+  }
+  $('connectBtn').disabled = true;
+  setStatus('<span class="spin"></span> Connecting wallet…', 'info');
+  try {
+    const accts = await window.ethereum.request({ method: 'eth_requestAccounts' });
+    if (!accts || !accts.length) throw new Error('No account returned by wallet.');
+    state.account = ethers.getAddress(accts[0]);
+    try {
+      await ensureChain();
+      setStatus(`Connected ${short(state.account)} on Base Sepolia.`, 'ok');
+    } catch (e) {
+      setStatus('Connected, but network switch failed: ' + esc(errMsg(e)) + ' — you will be prompted again when sending a transaction.', 'warn');
+    }
+    renderWallet();
+    await Promise.all([loadUser(), loadVoteState()]);
+    renderFeed();
+  } catch (e) {
+    setStatus('Wallet connection failed: ' + esc(errMsg(e)), 'err');
+  } finally {
+    $('connectBtn').disabled = false;
+  }
+}
+
+function disconnectLocal() {
+  state.account = null;
+  state.canVote = null;
+  state.canVoteFor = null;
+  renderWallet();
+  renderStats(null, null);
+  renderVotePanel();
+  renderFeed();
+}
+
+async function restoreWallet() {
+  if (!window.ethereum) return;
+  try {
+    const [accts, chain] = await Promise.all([
+      window.ethereum.request({ method: 'eth_accounts' }),
+      window.ethereum.request({ method: 'eth_chainId' })
+    ]);
+    state.walletChainId = parseInt(chain, 16);
+    if (accts && accts.length) state.account = ethers.getAddress(accts[0]);
+  } catch (_) { /* silent */ }
+  renderWallet();
+  renderNet();
+  if (window.ethereum.on) {
+    window.ethereum.on('accountsChanged', async (accts) => {
+      if (!accts || !accts.length) { disconnectLocal(); setStatus('Wallet disconnected.', 'info'); return; }
+      state.account = ethers.getAddress(accts[0]);
+      renderWallet();
+      setStatus(`Switched to ${short(state.account)}.`, 'info');
+      await Promise.all([loadUser(), loadVoteState()]);
+      renderFeed();
+    });
+    window.ethereum.on('chainChanged', (cid) => {
+      state.walletChainId = parseInt(cid, 16);
+      renderNet();
+    });
+  }
+}
+
+/* ---------- renderers ---------- */
+function renderNet() {
+  const dot = $('netDot'), txt = $('netText');
+  if (!state
+.account) {
+    if (dot) dot.style.background = '#8a8f98';
+    if (txt) txt.textContent = DEPLOYED ? 'Not connected' : 'Not deployed';
+    const pill = $('netPill');
+    if (pill) { pill.title = ''; pill.style.cursor = 'default'; }
+    return;
+  }
+  const want = p2TargetChain();
+  const have = Number(state.walletChainId);
+  const pill = $('netPill');
+  if (!want || have === want) {
+    if (dot) dot.style.background = '#22c55e';
+    if (txt) txt.textContent = p2NetName(have || want);
+    if (pill) { pill.title = 'Connected'; pill.style.cursor = 'default'; }
+  } else {
+    if (dot) dot.style.background = '#f59e0b';
+    if (txt) txt.textContent = 'Wrong network — switch';
+    if (pill) { pill.title = 'Click to switch to ' + p2NetName(want); pill.style.cursor = 'pointer'; }
+  }
+}
+
+/* ---------- part-2 helpers (prefixed to avoid collisions) ---------- */
+function p2TargetChain() {
+  try { if (typeof CHAIN_ID !== 'undefined' && CHAIN_ID) return Number(CHAIN_ID); } catch (e) {}
+  try { if (typeof TARGET_CHAIN_ID !== 'undefined' && TARGET_CHAIN_ID) return Number(TARGET_CHAIN_ID); } catch (e) {}
+  return 84532;
+}
+
+function p2NetName(id) {
+  try { if (typeof CHAIN_NAME !== 'undefined' && CHAIN_NAME) return String(CHAIN_NAME); } catch (e) {}
+  const n = Number(id);
+  if (n === 8453) return 'Base';
+  if (n === 84532) return 'Base Sepolia';
+  return n ? 'Chain ' + n : 'Unknown network';
+}
+function p2Explorer() {
+  try { if (typeof EXPLORER !== 'undefined' && EXPLORER) return String(EXPLORER).replace(/\/+$/, ''); } catch (e) {}
+  try { if (typeof EXPLORER_URL !== 'undefined' && EXPLORER_URL) return String(EXPLORER_URL).replace(/\/+$/, ''); } catch (e) {}
+  return p2TargetChain() === 84532 ? 'https://sepolia.basescan.org' : 'https://basescan.org';
+}
+function p2ContractAddr() {
+  try { if (typeof CONTRACT_ADDRESS !== 'undefined') return String(CONTRACT_ADDRESS); } catch (e) {}
+  return '';
+}
+function p2Num(v) {
+  if (v === null || v === undefined) return 0;
+  try { return Number(v); } catch (e) { return 0; }
+}
+function p2Pick(obj, names, idx) {
+  for (const n of names) {
+    try { const v = obj[n]; if (v !== undefined && v !== null) return v; } catch (e) {}
+  }
+  try { return obj[idx]; } catch (e) { return undefined; }
+}
+function p2Tally(r) {
+  if (!r) return { bull: 0, bear: 0 };
+  return { bull: p2Num(p2Pick(r, ['bull', 'bulls', 'bullVotes'], 0)), bear: p2Num(p2Pick(r, ['bear', 'bears', 'bearVotes'], 1)) };
+}
+function p2Pct(t) {
+  const total = t.bull + t.bear;
+  if (!total) return { bullPct: 50, bearPct: 50, total: 0 };
+  const bullPct = Math.round((t.bull / total) * 100);
+  return { bullPct, bearPct: 100 - bullPct, total };
+}
+function p2Clock() {
+  const d = new Date();
+  return d.toLocaleTimeString([], { hour: '2-digit', minute: '2-digit', second: '2-digit' });
+}
+function p2NoteTooLong() {
+  const el = $('note');
+  return el ? byteLen(el.value) > NOTE_MAX : false;
+}
+function p2WrongChain() {
+  if (!state.account) return false;
+  const want = p2TargetChain();
+  return !!want && Number(state.walletChainId) !== want;
+}
+
+/* ---------- wallet ---------- */
+let p2BalToken = 0;
+async function renderWallet() {
+  const btn = $('connectBtn'), acct = $('acct'), bal = $('bal');
+  if (acct) acct.hidden = !state.account;
+  if (bal) bal.hidden = !state.account;
+  if (state.account) {
+    if (btn) btn.textContent = short(state.account) + ' · Disconnect';
+    if (acct) acct.innerHTML = '<a href="' + addrLink(state.account) + '" target="_blank" rel="noopener">' + short(state.account) + '</a>';
+    renderNet();
+    if (bal) {
+      if (!readProvider) { bal.textContent = '—'; return; }
+      const my = ++p2BalToken;
+      const a = state.account;
+      try {
+        const wei = await readProvider.getBalance(a);
+        if (my !== p2BalToken || a !== state.account) return;
+        const s = String(fmtEth(wei));
+        bal.textContent = /ETH/i.test(s) ? s : s + ' ETH';
+      } catch (e) {
+        if (my === p2BalToken) bal.textContent = '—';
+      }
+    }
+  } else {
+    p2BalToken++;
+    if (btn) btn.textContent = 'Connect wallet';
+    if (acct) acct.textContent = 'Not connected';
+    if (bal) bal.textContent = '—';
+    renderNet();
+  }
+}
+
+async function onConnectClick() {
+  if (state.busy) return;
+  try {
+    if (state.account) {
+      await disconnectLocal();
+      state.canVote = null;
+      state.canVoteFor = null;
+      state.userPoints = null;
+      state.userStreak = null;
+      setStatus('Disconnected.', 'info');
+    } else {
+      await connect();
+    }
+  } catch (e) {
+    setStatus(esc(errMsg(e)), 'err');
+  }
+  renderWallet();
+  renderVotePanel();
+  if (!state.account) {
+    loadUser();
+    loadVoteState();
+  }
+}
+
+async function onNetPillClick() {
+  if (!state.account || !p2WrongChain()) return;
+  try {
+    await ensureChain();
+    if (window.ethereum) {
+      try { state.walletChainId = await window.ethereum.request({ method: 'eth_chainId' }); } catch (e) {}
+    }
+    setStatus('Switched to ' + p2NetName(p2TargetChain()) + '.', 'ok');
+  } catch (e) {
+    setStatus(esc(errMsg(e)), 'err');
+  }
+  renderNet();
+  renderVotePanel();
+}
+
+/* ---------- board ---------- */
+async function loadBoard() {
+  if (!readContract) { renderBoard(); renderVotePanel(); return; }
+  const list = await readContract.getTickers();
+  const tickers = Array.from(list || []).map(t => String(t));
+  const prev = state.tallies || {};
+  const tallies = {};
+  await Promise.all(tickers.map(async t => {
+    try {
+      tallies[t] = p2Tally(await readContract.getTally(t));
+    } catch (e) {
+      tallies[t] = (prev && prev[t]) ? prev[t] : { bull: 0, bear: 0 };
+    }
+  }));
+  state.tickers = tickers;
+  state.tallies = tallies;
+  if (!state.selected || !tickers.includes(state.selected)) {
+    const changed = state.selected !== (tickers[0] || null);
+    state.selected = tickers[0] || null;
+    if (changed) { state.canVote = null; state.canVoteFor = null; loadVoteState(); }
+  }
+  renderBoard();
+  renderVotePanel();
+}
+
+function renderBoard() {
+  const board = $('board'), meta = $('boardMeta');
+  if (!board) return;
+  if (!readContract) {
+    board.innerHTML = '<div style="opacity:.7;padding:12px">Contract not deployed yet — the board will appear here once it is live.</div>';
+    if (meta) meta.textContent = '';
+    return;
+  }
+  const tickers = state.tickers || [];
+  if (!tickers.length) {
+    board.innerHTML = '<div style="opacity:.7;padding:12px">No tickers yet. Add the first one below 👇</div>';
+    if (meta) meta.textContent = '0 tickers';
+    return;
+  }
+  let totalVotes = 0;
+  board.innerHTML = tickers.map(t => {
+    const tally = (state.tallies && state.tallies[t]) || { bull: 0, bear: 0 };
+    const p = p2Pct(tally);
+    totalVotes += p.total;
+    const sel = t === state.selected;
+    const mood = p.total === 0 ? '—' : (p.bullPct > 50 ? '🐂 Bullish' : p.bullPct < 50 ? '🐻 Bearish' : '⚖️ Split');
+    return '<button type="button" class="card' + (sel ? ' sel' : '') + '" data-t="' + esc(t) + '" aria-pressed="' + sel + '" ' +
+      'style="text-align:left;cursor:pointer;padding:10px 12px;border-radius:12px;border:2px solid ' + (sel ? '#0052ff' : 'rgba(127,127,127,.25)') + ';background:' + (sel ? 'rgba(0,82,255,.08)' : 'transparent') + ';color:inherit;font:inherit;width:100%">' +
+        '<div style="display:flex;justify-content:space-between;align-items:baseline;gap:6px">' +
+          '<strong style="font-size:1.05em">$' + esc(t) + '</strong>' +
+          '<span style="font-size:.8em;opacity:.75">' + mood + '</span>' +
+        '</div>' +
+        '<div style="display:flex;height:6px;border-radius:3px;overflow:hidden;margin:8px 0 6px;background:rgba(127,127,127,.2)">' +
+          '<div style="width:' + p.bullPct + '%;background:' + (p.total ? '#16a34a' : 'transparent') + '"></div>' +
+          '<div style="width:' + p.bearPct + '%;background:' + (p.total ? '#dc2626' : 'transparent') + '"></div>' +
+        '</div>' +
+        '<div style="font-size:.8em;opacity:.8">🐂 ' + tally.bull + ' · 🐻 ' + tally.bear + (p.total ? ' · ' + p.bullPct + '% bull' : '') + '</div>' +
+      '</button>';
+  }).join('');
+  if (meta) meta.textContent = tickers.length + ' ticker' + (tickers.length === 1 ? '' : 's') + ' · ' + totalVotes + ' vote' + (totalVotes === 1 ? '' : 's') + ' · updated ' + p2Clock();
+}
+
+function selectTicker(t) {
+  if (!t || t === state.selected) return;
+  state.selected = t;
+  state.canVote = null;
+  state.canVoteFor = null;
+  state.voteReason = '';
+  renderBoard();
+  renderVotePanel();
+  loadVoteState();
+}
+
+function onBoardClick(ev) {
+  const card = ev.target && ev.target.closest ? ev.target.closest('[data-t]') : null;
+  if (!card) return;
+  selectTicker(card.getAttribute('data-t'));
+  const vs = $('voteSec');
+  if (vs && window.innerWidth < 760 && vs.scrollIntoView) vs.scrollIntoView({ behavior: 'smooth', block: 'start' });
+}
+
+/* ---------- vote panel ---------- */
+function updateNoteCount() {
+  const el = $('note'), cnt = $('noteCount'), warn = $('noteWarn');
+  const n = el ? byteLen(el.value) : 0;
+  if (cnt) {
+    cnt.textContent = n + '/' + NOTE_MAX;
+    cnt.style.color = n > NOTE_MAX ? '#dc2626' : '';
+  }
+  if (warn) {
+    warn.style.display = n > NOTE_MAX ? '' : 'none';
+    warn.textContent = n > NOTE_MAX ? 'Note too long by ' + (n - NOTE_MAX) + ' byte' + (n - NOTE_MAX === 1 ? '' : 's') + ' (emoji count as several).' : '';
+  }
+}
+
+function p2VoteBlockReason() {
+  const t = state.selected;
+  if (!readContract) return 'Contract not deployed yet — check back soon.';
+  if (!t) return 'Pick a ticker from the board.';
+  if (!state.account) return 'Connect your wallet to vote.';
+  if (state.busy) return 'Waiting for your transaction…';
+  if (state.canVoteFor !== t || state.canVote === null || state.canVote === undefined) return 'Checking if you can vote…';
+  if (!state.canVote) return state.voteReason || ('You already voted on $' + t + ' — come back tomorrow.');
+  if (p2NoteTooLong()) return 'Shorten your note to ' + NOTE_MAX + ' bytes.';
+  return '';
+}
+
+function renderVotePanel() {
+  const t = state.selected;
+  const tk = $('voteTicker'), tl = $('voteTally'), bar = $('voteBar');
+  const bull = $('bullBtn'), bear = $('bearBtn'), why = $('voteReason');
+  if (tk) tk.textContent = t ? '$' + t : 'Pick a ticker';
+  const tally = (t && state.tallies && state.tallies[t]) || { bull: 0, bear: 0 };
+  const p = p2Pct(tally);
+  if (tl) {
+    tl.textContent = t
+      ? (p.total ? '🐂 ' + tally.bull + ' (' + p.bullPct + '%) · 🐻 ' + tally.bear + ' (' + p.bearPct + '%) · ' + p.total + ' vote' + (p.total === 1 ? '' : 's') : 'No votes yet — be the first!')
+      : '';
+  }
+  if (bar) {
+    bar.classList.remove('empty');
+    bar.innerHTML = '<div style="display:flex;height:100%;border-radius:6px;overflow:hidden;background:rgba(127,127,127,.2)">' +
+      '<div style="width:' + p.bullPct + '%;background:' + (p.total ? '#16a34a' : 'rgba(127,127,127,.15)') + ';transition:width .4s"></div>' +
+      '<div style="width:' + p.bearPct + '%;background:' + (p.total ? '#dc2626' : 'rgba(127,127,127,.15)') + ';transition:width .4s"></div>' +
+      '</div>';
+  }
+  const reason = p2VoteBlockReason();
+  if (bull) bull.disabled = !!reason;
+  if (bear) bear.disabled = !!reason;
+  let hint = reason;
+  if (!hint && p2WrongChain()) hint = 'You are on the wrong network — we will ask your wallet to switch to ' + p2NetName(p2TargetChain()) + '.';
+  if (why) {
+    why.textContent = hint;
+    why.style.display = hint ? '' : 'none';
+  }
+  const noteEl = $('note');
+  if (noteEl) noteEl.disabled = !!state.busy || !readContract;
+  updateNoteCount();
+}
+
+async function loadVoteState() {
+  const t = state.selected, a = state.account;
+  if (!readContract || !t || !a) {
+    state.canVote = null;
+    state.canVoteFor = null;
+    state.voteReason = '';
+    renderVotePanel();
+    return;
+  }
+  try {
+    const r = await readContract.canVote(t, a);
+    if (state.selected !== t || state.account !== a) return;
+    let ok, reason = '';
+    if (typeof r === 'boolean') {
+      ok = r;
+    } else if (r && typeof r === 'object') {
+      const first = p2Pick(r, ['ok', 'allowed', 'can'], 0);
+      ok = Boolean(first);
+      const second = p2Pick(r, ['reason', 'why'], 1);
+      if (typeof second === 'string') reason = second;
+    } else {
+      ok = Boolean(r);
+    }
+    state.canVote = ok;
+    state.canVoteFor = t;
+    state.voteReason = ok ? '' : (reason || ('You already voted on $' + t + ' today — come back tomorrow.'));
+  } catch (e) {
+    if (state.selected !== t || state.account !== a) return;
+    // Could not verify — let the contract decide on submit.
+    state.canVote = true;
+    state.canVoteFor = t;
+    state.voteReason = '';
+  }
+  renderVotePanel();
+}
+
+async function doVote(bull) {
+  if (state.busy) return;
+  const t = state.selected;
+  if (!t) { setStatus('Pick a ticker first.', 'err'); return; }
+  if (!readContract) { setStatus('Contract not deployed yet — check back soon.', 'info'); return; }
+  if (!state.account) {
+    try { await connect(); } catch (e) { setStatus(esc(errMsg(e)), 'err'); return; }
+    renderWallet();
+    if (!state.account) return;
+  }
+  const noteEl = $('note');
+  const note = noteEl ? noteEl.value.trim() : '';
+  if (byteLen(note) > NOTE_MAX) { setStatus('Note is too long (max ' + NOTE_MAX + ' bytes).', 'err'); return; }
+  const txBox = $('txBox');
+  state.busy = true;
+  renderVotePanel();
+  if (txBox) { txBox.innerHTML = ''; txBox.classList.remove('show'); }
+  try {
+    await ensureChain();
+    renderNet();
+    const c = await getWriteContract();
+    if (!c) throw new Error('Wallet not available.');
+    setStatus('Confirm your ' + (bull ? 'BULL 🐂' : 'BEAR 🐻') + ' vote on $' + t + ' in your wallet…', 'info');
+    const tx = await c.vote(t, bull, note);
+    if (txBox) { txBox.innerHTML = 'Submitted: <a href="' + txLink(tx.hash) + '" target="_blank" rel="noopener">' + short(tx.hash) + '</a>'; txBox.classList.add('show'); }
+    setStatus('Waiting for confirmation…', 'info');
+    const rc = await tx.wait();
+    if (rc && Number(rc.status) === 0) throw new Error('Transaction reverted.');
+    state.lastVote = { ticker: t, bull: !!bull, note, hash: tx.hash };
+    if (txBox) { txBox.innerHTML = 'Confirmed ✅ <a href="' + txLink(tx.hash) + '" target="_blank" rel="noopener">' + short(tx.hash) + '</a>'; txBox.classList.add('show'); }
+    setStatus('Voted ' + (bull ? 'BULL 🐂' : 'BEAR 🐻') + ' on $' + t + '! Share it 👇', 'ok');
+    if (noteEl) noteEl.value = '';
+    const sb = $('shareBtn');
+    if (sb) { sb.classList.add('show'); sb.disabled = false; }
+    state.canVote = false;
+    state.canVoteFor = t;
+    state.voteReason = 'You voted on $' + t + ' — come back tomorrow.';
+    await Promise.allSettled([loadBoard(), loadFeed(), loadUser(), renderWallet()]);
+    await loadVoteState();
+  } catch (e) {
+    setStatus(esc(errMsg(e)), 'err');
+  } finally {
+    state.busy = false;
+    renderVotePanel();
+  }
+}
+
+/* ---------- user stats ---------- */
+async function loadUser() {
+  const a = state.account;
+  if (!readContract || !a) {
+    state.userPoints = null;
+    state.userStreak = null;
+    renderStats();
+    return;
+  }
+  try {
+    const [p, s] = await Promise.all([readContract.points(a), readContract.streak(a)]);
+    if (a !== state.account) return;
+    state.userPoints = p2Num(p);
+    state.userStreak = p2Num(s);
+  } catch (e) {
+    if (a !== state.account) return;
+    state.userPoints = null;
+    state.userStreak = null;
+  }
+  renderStats();
+}
+
+function renderStats() {
+  const pts = $('statPoints'), stk = $('statStreak'), tot = $('statTotal');
+  const hint = $('statsHint'), meta = $('statsMeta');
+  const hasUser = !!state.account && state.userPoints !== null && state.userPoints !== undefined;
+  if (pts) pts.textContent = hasUser ? String(state.userPoints) : '—';
+  if (stk) {
+    const s = state.userStreak;
+    stk.textContent = hasUser ? (s + ' day' + (s === 1 ? '' : 's') + (s >= 3 ? ' 🔥' : '')) : '—';
+  }
+  if (tot) tot.textContent = (state.takesTotal !== null && state.takesTotal !== undefined) ? String(state.takesTotal) : '—';
+  if (hint) {
+    let h = '';
+    if (!readContract) h = 'Stats go live once the contract is deployed.';
+    else if (!state.account) h = 'Connect your wallet to track your points and daily streak.';
+    else if (hasUser && state.userStreak === 0) h = 'Vote today to start a streak!';
+    else if (hasUser) h = 'Vote every day to keep your streak alive.';
+    hint.textContent = h;
+    hint.style.display = h ? '' : 'none';
+  }
+  if (meta) meta.textContent = state.account ? short(state.account) : '';
+}
+
+/* ---------- feed ---------- */
+function p2NormTake(tk, i) {
+  const voter = String(p2Pick(tk, ['voter', 'user', 'author', 'sender'], 0) || '');
+  const ticker = String(p2Pick(tk, ['ticker', 'symbol'], 1) || '');
+  const bull = Boolean(p2Pick(tk, ['bull', 'isBull'], 2));
+  const note = String(p2Pick(tk, ['note', 'text', 'take'], 3) || '');
+  const ts = p2Num(p2Pick(tk, ['timestamp', 'time', 'ts', 'at'], 4));
+  return { voter, ticker, bull, note, ts, idx: i, key: voter.toLowerCase() + '|' + ticker + '|' + ts + '|' + (bull ? 1 : 0) + '|' + note };
+}
+
+async function loadFeed() {
+  if (!readContract) { renderFeed(); return; }
+  const [raw, count] = await Promise.all([
+    readContract.getRecentTakes(FEED_SIZE),
+    readContract.takesCount().catch(() => null)
+  ]);
+  const items = Array.from(raw || []).map((tk, i) => p2NormTake(tk, i)).filter(x => x.voter || x.ticker);
+  items.sort((a, b) => (b.ts - a.ts) || (b.idx - a.idx));
+  if (!(state.seenTakeKeys instanceof Set)) state.seenTakeKeys = new Set();
+  const first = !!state.firstFeedLoad || state.firstFeedLoad === undefined;
+  for (const it of items) {
+    it.isNew = !first && !state.seenTakeKeys.has(it.key);
+    state.seenTakeKeys.add(it.key);
+  }
+  state.firstFeedLoad = false;
+  state.takes = items.slice(0, FEED_SIZE);
+  if (count !== null && count !== undefined) state.takesTotal = p2Num(count);
+  renderFeed();
+  renderStats();
+}
+
+function renderFeed() {
+  const feed = $('feed'), meta = $('feedMeta');
+  if (!feed) return;
+  if (!readContract) {
+    feed.innerHTML = '<div style="opacity:.7;padding:12px">Takes will stream in here once the contract is live.</div>';
+    if (meta) meta.textContent = '';
+    return;
+  }
+  const takes = state.takes || [];
+  if (!takes.length) {
+    feed.innerHTML = '<div style="opacity:.7;padding:12px">No takes yet. Cast the first vote!</div>';
+  } else {
+    feed.innerHTML = takes.map(it => {
+      const mine = state.account && it.voter.toLowerCase() === String(state.account).toLowerCase();
+      return '<div class="take' + (it.isNew ? ' new' : '') + '" style="display:flex;gap:10px;align-items:flex-start;padding:9px 10px;border-radius:10px;border-bottom:1px solid rgba(127,127,127,.15);transition:background 1.5s;' + (it.isNew ? 'background:rgba(0,82,255,.12)' : '') + '">' +
+        '<span style="font-size:1.3em;line-height:1" title="' + (it.bull ? 'Bull' : 'Bear') + '">' + (it.bull ? '🐂' : '🐻') + '</span>' +
+        '<div style="flex:1;min-width:0">' +
+          '<div style="display:flex;flex-wrap:wrap;gap:6px;align-items:baseline">' +
+            '<strong style="color:' + (it.bull ? '#16a34a' : '#dc2626') + '">' + (it.bull ? 'BULL' : 'BEAR') + '</strong>' +
+            '<strong>$' + esc(it.ticker) + '</strong>' +
+            (it.isNew ? '<span style="font-size:.7em;padding:1px 6px;border-radius:8px;background:#0052ff;color:#fff">new</span>' : '') +
+          '</div>' +
+          (it.note ? '<div style="margin:3px 0;word-wrap:break-word;overflow-wrap:anywhere">' + esc(it.note) + '</div>' : '') +
+          '<div style="font-size:.78em;opacity:.7">' + '<a href="' + addrLink(it.voter) + '" target="_blank" rel="noopener">' + short(it.voter) + '</a>' + (mine ? ' (you)' : '') + ' · ' + esc(it.ts ? relTime(it.ts) : '') + '</div>' +
+        '</div>' +
+      '</div>';
+    }).join('');
+    setTimeout(() => {
+      feed.querySelectorAll('.take.new').forEach(el => { el.style.background = ''; });
+    }, 4000);
+  }
+  if (meta) {
+    const tot = (state.takesTotal !== null && state.takesTotal !== undefined) ? state.takesTotal + ' takes total · ' : '';
+    meta.textContent = tot + 'updated ' + p2Clock();
+  }
+}
+
+/* ---------- add ticker ---------- */
+function p2AddMsg(msg, type) {
+  const el = $('addMsg');
+  if (!el) return;
+  el.textContent = msg || '';
+  el.style.color = type === 'err' ? '#dc2626' : type === 'ok' ? '#16a34a' : '';
+}
+
+async function onAddTicker() {
+  const input = $('addInput'), btn = $('addBtn');
+  if (!input) return;
+  const t = input.value.trim().replace(/^\$/, '').toUpperCase();
+  input.value = t;
+  if (!readContract) { p2AddMsg('Contract not deployed yet — check back soon.', 'err'); return; }
+  if (!TICKER_RE.test(t)) { p2AddMsg('Use 1–6 letters A–Z (e.g. TSLA).', 'err'); return; }
+  if ((state.tickers || []).includes(t)) {
+    p2AddMsg('$' + t + ' is already on the board.', 'info');
+    selectTicker(t);
+    return;
+  }
+  if (state.busy) return;
+  if (!state.account) {
+    try { await connect(); } catch (e) { p2AddMsg(errMsg(e), 'err'); return; }
+    renderWallet();
+    if (!state.account) return;
+  }
+  state.busy = true;
+  if (btn) btn.disabled = true;
+  renderVotePanel();
+  try {
+    await ensureChain();
+    renderNet();
+    const c = await getWriteContract();
+    if (!c) throw new Error('Wallet not available.');
+    const tx = await c.addTicker(t);
+    p2AddMsg('Submitting ' + esc(t) + '…', 'info');
+    await tx.wait();
+    p2AddMsg('Ticker ' + esc(t) + ' added — vote on it now!', 'ok');
+    await loadBoard();
+    selectTicker(t);
+    const inp = document.getElementById('addInput');
+    if (inp) inp.value = '';
+  } catch (e) {
+    p2AddMsg(errMsg(e), 'err');
+  } finally {
+    state.busy = false;
+    if (btn) btn.disabled = false;
+    renderVotePanel();
+  }
+}
+
+function onShare() {
+  const lv = state.lastVote;
+  let text;
+  if (lv && lv.ticker) {
+    const side = (lv.bull === true || lv.isBull === true || lv.side === 'bull') ? 'BULLISH 🐂' : 'BEARISH 🐻';
+    text = 'I just went ' + side + ' on $' + lv.ticker + ' onchain with StonkPulse! What\'s your call? ' +
+      appUrl() + ' @buildonbase #StocksMaxxing';
+  } else {
+    text = 'Vote bull or bear on your favorite stocks onchain with StonkPulse 📈📉 ' +
+      appUrl() + ' @buildonbase #StocksMaxxing';
+  }
+  window.open('https://twitter.com/intent/tweet?text=' + encodeURIComponent(text), '_blank', 'noopener');
+}
+
+function wire(id, evt, fn) {
+  const el = document.getElementById(id);
+  if (!el || typeof fn !== 'function') return;
+  const key = 'wired' + evt.charAt(0).toUpperCase() + evt.slice(1);
+  if (el.dataset[key]) return;
+  el.dataset[key] = '1';
+  el.addEventListener(evt, fn);
+}
+
+function wireEvents() {
+  if (typeof onConnectClick === 'function') wire('connectBtn', 'click', onConnectClick);
+  wire('addBtn', 'click', onAddTicker);
+  wire('addInput', 'keydown', (e) => { if (e.key === 'Enter') onAddTicker(); });
+  wire('shareBtn', 'click', onShare);
+  if (typeof updateNoteCount === 'function') wire('note', 'input', updateNoteCount);
+  if (typeof doVote === 'function') {
+    wire('bullBtn', 'click', () => doVote(true));
+    wire('bearBtn', 'click', () => doVote(false));
+  }
+  if (typeof onNetPillClick === 'function') wire('netPill', 'click', onNetPillClick);
+  if (typeof onBoardClick === 'function') wire('board', 'click', onBoardClick);
+}
+
+async function boot() {
+  wireEvents();
+  const link = document.getElementById('contractLink');
+  if (link) {
+    if (DEPLOYED) {
+      link.href = EXPLORER + '/address/' + CONTRACT_ADDRESS;
+      link.textContent = CONTRACT_ADDRESS;
+      link.style.display = '';
+    } else {
+      link.style.display = 'none';
+    }
+  }
+  setInterval(() => { loadBoard(); loadFeed(); }, REFRESH_MS);
+  if (typeof restoreWallet === 'function') {
+    try { await restoreWallet(); } catch (e) { console.error(e); }
+  }
+  try { await loadBoard(); } catch (e) { console.error(e); }
+  try { await loadFeed(); } catch (e) { console.error(e); }
+  if (state.account) {
+    try { await loadUser(); } catch (e) { console.error(e); }
+    try { await loadVoteState(); } catch (e) { console.error(e); }
+  }
+  renderVotePanel();
+  if (!DEPLOYED) setStatus('Contract not deployed yet — check back soon.', 'info');
+}
+
+boot().catch((e) => setStatus(esc(errMsg(e)), 'err'));
+</script>
+</body>
+</html>
