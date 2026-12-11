@@ -239,13 +239,12 @@ const ABI = [
   'function addTicker(string ticker)',
   'function getTickers() view returns (string[])',
   'function getTally(string ticker) view returns (uint256 bull, uint256 bear)',
-  'function getRecentTakes(uint256 n) view returns (tuple(address voter, uint64 ts, bool bull, string ticker, string note)[])',
-  'function takesCount() view returns (uint256)',
-  'function canVote(string ticker, address user) view returns (bool)',
+  'function getRecentTakes(uint256 n) view returns (tuple(address voter, string ticker, bool bull, string note, uint64 timestamp)[])',  'function takesCount() view returns (uint256)',
+  'function canVote(address voter, string ticker) view returns (bool)',
   'function points(address user) view returns (uint256)',
   'function streak(address user) view returns (uint256)',
   'event Voted(address indexed voter, string ticker, bool bull, string note)',
-  'event TickerAdded(string ticker, address indexed addedBy)'
+  'event TickerAdded(string ticker)'
 ];
 
 const CHAIN_ID = 84532;
@@ -756,7 +755,7 @@ async function loadVoteState() {
     return;
   }
   try {
-    const r = await readContract.canVote(t, a);
+    const r = await readContract.canVote(a, t);
     if (state.selected !== t || state.account !== a) return;
     let ok, reason = '';
     if (typeof r === 'boolean') {
